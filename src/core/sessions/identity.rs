@@ -1,8 +1,4 @@
-#[cfg(target_os = "linux")]
-use std::fs::{
-    read,
-    read_to_string,
-};
+#[cfg(target_os = "linux")] use std::fs::read_to_string;
 #[cfg(target_os = "macos")]
 use std::mem::{
     MaybeUninit,
@@ -146,13 +142,6 @@ pub fn process_start_time(pid: u32) -> Option<String> {
     parse_proc_stat(&raw).map(|(_, start)| start)
 }
 
-#[cfg(target_os = "linux")]
-pub fn process_name(pid: u32) -> Option<String> {
-    let raw = read(format!("/proc/{pid}/cmdline")).ok()?;
-    let argv0 = raw.split(|&byte| byte == 0).next()?;
-    String::from_utf8(argv0.to_vec()).ok()
-}
-
 #[cfg(target_os = "macos")]
 #[expect(
     clippy::undocumented_unsafe_blocks,
@@ -183,17 +172,6 @@ fn bsd_info(pid: u32) -> Option<proc_bsdinfo> {
 #[cfg(target_os = "macos")]
 pub fn process_start_time(pid: u32) -> Option<String> {
     bsd_info(pid).map(|info| format!("{}-{}", info.pbi_start_tvsec, info.pbi_start_tvusec))
-}
-
-#[cfg(target_os = "macos")]
-pub fn process_name(pid: u32) -> Option<String> {
-    let bytes: Vec<u8> = bsd_info(pid)?
-        .pbi_comm
-        .iter()
-        .take_while(|&&ch| ch != 0)
-        .map(|&ch| ch.to_ne_bytes()[0])
-        .collect();
-    String::from_utf8(bytes).ok()
 }
 
 pub fn process_holder_is_live(pid: u32, start_time: &str) -> bool {
