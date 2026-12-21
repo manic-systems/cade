@@ -361,14 +361,15 @@ mod tests {
 
     #[test]
     fn watch_discovery_refreshes_only_when_a_watched_file_changes() {
-        let root = temp_dir().join(format!(
+        let raw_root = temp_dir().join(format!(
             "cade-watch-discovery-{}-{}",
             id(),
             current().name().unwrap_or("test")
         ));
-        create_dir_all(root.join("nix")).unwrap();
-        write(root.join(".envrc"), "use flake\n").unwrap();
-        write(root.join("flake.nix"), "{}\n").unwrap();
+        create_dir_all(raw_root.join("nix")).unwrap();
+        write(raw_root.join(".envrc"), "use flake\n").unwrap();
+        write(raw_root.join("flake.nix"), "{}\n").unwrap();
+        let root = raw_root.canonicalize().unwrap();
 
         let db = rusqlite::Connection::open_in_memory().unwrap();
         db.execute_batch(
