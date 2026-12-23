@@ -18,13 +18,11 @@ use std::{
         write,
     },
     iter::once,
-    os::unix::fs::symlink,
     path::{
         Path,
         PathBuf,
     },
     process::{
-        Command,
         Output,
         id,
     },
@@ -1245,54 +1243,51 @@ fn directed_load_missing_path_errors_clearly() {
     );
 }
 
-fn hook_from_parent(sb: &Sandbox, parent: &str) -> Output {
-    let bash = split_paths(&var_os("PATH").unwrap_or_default())
-        .map(|dir| dir.join("bash"))
-        .find(|path| path.exists())
-        .expect("bash on PATH");
-    let shell = sb.root.join(parent);
-    symlink(bash, &shell).unwrap();
-
-    Command::new(&shell)
-        .args(["-c", r#""$0" hook; exit $?"#, env!("CARGO_BIN_EXE_cade")])
-        .current_dir(&sb.root)
-        .env_clear()
-        .env("HOME", &sb.state)
-        .output()
-        .expect("run cade hook")
-}
-
 #[test]
-fn hook_detects_the_parent_shell() {
+fn hook_prints_the_requested_shell() {
     let sb = Sandbox::new();
-    let out = hook_from_parent(&sb, "zsh");
-    assert!(out.status.success(), "hook failed: {out:?}");
+
+    let zsh = sb.run(&sb.root, &["hook", "zsh"], &[]);
+    assert!(zsh.status.success(), "zsh hook failed: {zsh:?}");
     assert!(
-        stdout(&out).contains("precmd_functions"),
+        stdout(&zsh).contains("precmd_functions"),
         "expected zsh hook: {}",
-        stdout(&out)
+        stdout(&zsh)
+    );
+
+    let bash = sb.run(&sb.root, &["hook", "bash"], &[]);
+    assert!(bash.status.success(), "bash hook failed: {bash:?}");
+    assert!(
+        stdout(&bash).contains("PROMPT_COMMAND"),
+        "expected bash hook: {}",
+        stdout(&bash)
     );
 }
 
 #[test]
-fn hook_refuses_unsupported_parent_shell() {
+fn hook_rejects_an_unsupported_shell() {
     let sb = Sandbox::new();
-    let out = hook_from_parent(&sb, "dash");
+    let out = sb.run(&sb.root, &["hook", "dash"], &[]);
     assert!(!out.status.success(), "dash should not get a hook");
+    assert!(stdout(&out).is_empty(), "unexpected hook: {}", stdout(&out));
     assert!(
-        stderr(&out).contains("hook dash, which is not a supported shell"),
+        stderr(&out).contains("invalid value 'dash' for SHELL"),
         "unexpected stderr: {}",
         stderr(&out)
     );
 }
 
 #[test]
-fn hook_without_shell_parent_does_not_guess() {
+fn hook_requires_a_shell_argument() {
     let sb = Sandbox::new();
     let out = sb.run(&sb.root, &["hook"], &[("SHELL", "/bin/zsh")]);
-    assert!(!out.status.success(), "hook should not fall back to SHELL");
     assert!(
-        stderr(&out).contains("cade hook zsh"),
+        !out.status.success(),
+        "hook should require a shell argument"
+    );
+    assert!(stdout(&out).is_empty(), "unexpected hook: {}", stdout(&out));
+    assert!(
+        stderr(&out).contains("missing required argument SHELL"),
         "unexpected stderr: {}",
         stderr(&out)
     );
