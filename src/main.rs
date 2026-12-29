@@ -41,6 +41,7 @@ use crate::{
         Cli,
         CliAction,
         CliExportFormat,
+        CliShell,
         LeaseAction,
     },
     config::{
