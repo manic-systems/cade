@@ -55,10 +55,6 @@
           pkgs = pkgsFor system;
         in
         {
-          default = pkgs.linkFarmFromDrvs "cade-checks" [
-            self.checks.${system}.fmt
-            self.checks.${system}.clippy
-          ];
           fmt =
             pkgs.runCommand "cade-fmt-check"
               {
@@ -68,7 +64,7 @@
                   pkgs.tombi
                   pkgs.nixfmt
                 ];
-                src = ./.;
+                src = self;
               }
               ''
                 cp -r $src ./tree
