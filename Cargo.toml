@@ -9,10 +9,10 @@ keywords    = [ "environment", "nix", "shell" ]
 categories  = [ "command-line-utilities", "development-tools" ]
 
 [dependencies]
-caress     = "0.3.0"
-cognos     = "2.0.0"
-misstep    = "0.4.1"
-pound      = "0.6.2"
+caress  = "0.3.0"
+cognos  = "2.0.0"
+misstep = "0.4.1"
+pound   = "0.6.2"
 
 libc       = "0.2.192"
 serde      = { version = "1.0.230", features = [ "derive" ] }
